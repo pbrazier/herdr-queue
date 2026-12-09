@@ -10,6 +10,7 @@ use std::os::unix::fs::DirBuilderExt;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Stdio;
+use std::thread;
 use std::time::{Duration, Instant};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -183,6 +184,58 @@ pub fn open_panel(client: &HerdrClient, source: &str) -> Result<String> {
         .ok_or_else(|| Error::new("The new Herdr pane is not identified."))
 }
 
+/// Herdr restores a Queue pane after a restart or reboot by re-running `run.sh tui`,
+/// without the target it was opened with. Find the agent in the same tab instead.
+/// Returns `None` when there is no single unclaimed agent there, after waiting up to
+/// `attempts` times for restored agents to be detected.
+pub fn restored_target(
+    client: &HerdrClient,
+    workspace: &str,
+    tab: &str,
+    panel: &str,
+    attempts: u32,
+    delay: Duration,
+) -> Result<Option<Target>> {
+    for attempt in 0..attempts {
+        if attempt > 0 {
+            thread::sleep(delay);
+        }
+        let result = client.request("pane.list", json!({"workspace_id": workspace}))?;
+        let panes = result
+            .get("panes")
+            .and_then(Value::as_array)
+            .ok_or_else(|| Error::new("Invalid Herdr pane list."))?;
+        let in_tab = |pane: &&Value| {
+            pane["tab_id"].as_str() == Some(tab) && pane["pane_id"].as_str() != Some(panel)
+        };
+        // Agents another Queue pane in this tab is already bound to.
+        let claimed: Vec<&str> = panes
+            .iter()
+            .filter(in_tab)
+            .filter_map(|pane| pane["tokens"]["drafts_owner"].as_str())
+            .collect();
+        let mut agents = Vec::new();
+        for pane in panes.iter().filter(in_tab) {
+            let (Some(id), Some(agent)) = (pane["pane_id"].as_str(), pane["agent"].as_str()) else {
+                continue;
+            };
+            if agent.is_empty() {
+                continue;
+            }
+            let target = client.get_agent(id)?.target;
+            if !claimed.contains(&target.lock_key().as_str()) {
+                agents.push(target);
+            }
+        }
+        match agents.len() {
+            0 => continue,
+            1 => return Ok(agents.pop()),
+            _ => return Ok(None),
+        }
+    }
+    Ok(None)
+}
+
 fn run_drafts(
     client: HerdrClient,
     target: Target,
@@ -300,10 +353,36 @@ pub fn execute(command: Command, environment: &HashMap<String, String>) -> Resul
             println!("Drafts opened: {}", open_panel(&HerdrClient::new(socket.clone()), &source)?);
         }
         Command::Tui => {
-            let raw = environment.get("HERDR_DRAFTS_TARGET").ok_or_else(|| Error::new("Missing destination. Run “Open drafts” in Herdr."))?;
-            let target = Target::from_json(raw)?;
-            if environment.get("HERDR_SOCKET_PATH") != Some(&target.socket_path) { return Err(Error::new("The Herdr socket does not match the saved destination.")); }
             let panel = environment.get("HERDR_PANE_ID").cloned();
+            let target = match environment.get("HERDR_DRAFTS_TARGET") {
+                Some(raw) => {
+                    let target = Target::from_json(raw)?;
+                    if environment.get("HERDR_SOCKET_PATH") != Some(&target.socket_path) { return Err(Error::new("The Herdr socket does not match the saved destination.")); }
+                    target
+                }
+                None => {
+                    // Restored by Herdr after a restart: rebind to the agent in this tab,
+                    // or let the user choose when that is ambiguous.
+                    let socket = environment.get("HERDR_SOCKET_PATH").ok_or_else(|| Error::new("The Herdr context provides no socket."))?;
+                    let client = HerdrClient::new(socket.clone());
+                    let found = match (environment.get("HERDR_WORKSPACE_ID"), environment.get("HERDR_TAB_ID"), panel.as_deref()) {
+                        (Some(workspace), Some(tab), Some(panel)) => {
+                            println!("Herdr Queue: reconnecting to the agent in this tab…");
+                            restored_target(&client, workspace, tab, panel, 20, Duration::from_millis(500))?
+                        }
+                        _ => None,
+                    };
+                    match found {
+                        Some(target) => target,
+                        None => {
+                            return run_terminal(
+                                |notice| ui::pick_agent(environment, None, Some(socket.as_str()), notice),
+                                |agent| run_drafts(HerdrClient::new(agent.target.socket_path.clone()), agent.target, &state_directory(environment), None, true),
+                            );
+                        }
+                    }
+                }
+            };
             let client = HerdrClient::new(target.socket_path.clone());
             run_drafts(client.clone(), target.clone(), &state_directory(environment), panel.clone(), false)?;
             if let Some(panel) = panel.filter(|pane| pane != &target.pane_id) {
@@ -464,6 +543,93 @@ mod tests {
             .as_str()
             .unwrap();
         assert_eq!(crate::models::Target::from_json(bound).unwrap(), target());
+    }
+
+    fn restored(responses: Vec<Value>, attempts: u32) -> (Option<Target>, Vec<Value>) {
+        let (client, workers) = scripted_client(responses.into_iter().map(Some).collect(), false);
+        let found =
+            restored_target(&client, "w1", "tab-1", "queue", attempts, Duration::ZERO).unwrap();
+        let requests = workers
+            .into_iter()
+            .map(|worker| worker.join().unwrap())
+            .collect();
+        (found, requests)
+    }
+
+    #[test]
+    fn restored_panel_binds_to_the_agent_in_its_own_tab() {
+        let (found, requests) = restored(
+            vec![
+                json!({"result":{"panes":[
+                    {"pane_id":"queue","tab_id":"tab-1","tokens":{}},
+                    {"pane_id":"w1:p1","tab_id":"tab-1","agent":"claude"},
+                    {"pane_id":"w1:p7","tab_id":"tab-2","agent":"codex"},
+                    {"pane_id":"w1:p8","tab_id":"tab-1"}
+                ]}}),
+                json!({"result":{"agent":agent_json()}}),
+            ],
+            1,
+        );
+        assert_eq!(found, Some(target()));
+        assert_eq!(requests[0]["params"], json!({"workspace_id":"w1"}));
+        assert_eq!(requests[1]["params"], json!({"target":"w1:p1"}));
+    }
+
+    #[test]
+    fn restored_panel_waits_for_the_agent_to_be_detected() {
+        let (found, _) = restored(
+            vec![
+                json!({"result":{"panes":[{"pane_id":"w1:p1","tab_id":"tab-1"}]}}),
+                json!({"result":{"panes":[{"pane_id":"w1:p1","tab_id":"tab-1","agent":"claude"}]}}),
+                json!({"result":{"agent":agent_json()}}),
+            ],
+            3,
+        );
+        assert_eq!(found, Some(target()));
+        let (found, requests) = restored(
+            vec![json!({"result":{"panes":[{"pane_id":"w1:p1","tab_id":"tab-1"}]}}); 2],
+            2,
+        );
+        assert_eq!((found, requests.len()), (None, 2));
+    }
+
+    #[test]
+    fn restored_panel_does_not_guess_between_agents() {
+        let mut second = agent_json();
+        second["pane_id"] = json!("w1:p2");
+        second["terminal_id"] = json!("term-2");
+        let (found, _) = restored(
+            vec![
+                json!({"result":{"panes":[
+                    {"pane_id":"w1:p1","tab_id":"tab-1","agent":"claude"},
+                    {"pane_id":"w1:p2","tab_id":"tab-1","agent":"claude"}
+                ]}}),
+                json!({"result":{"agent":agent_json()}}),
+                json!({"result":{"agent":second}}),
+            ],
+            1,
+        );
+        assert_eq!(found, None);
+    }
+
+    #[test]
+    fn restored_panel_skips_an_agent_another_queue_already_owns() {
+        let mut second = agent_json();
+        second["pane_id"] = json!("w1:p2");
+        second["terminal_id"] = json!("term-2");
+        let (found, _) = restored(
+            vec![
+                json!({"result":{"panes":[
+                    {"pane_id":"w1:p1","tab_id":"tab-1","agent":"claude"},
+                    {"pane_id":"w1:p2","tab_id":"tab-1","agent":"claude"},
+                    {"pane_id":"other-queue","tab_id":"tab-1","tokens":{"drafts_owner":target().lock_key()}}
+                ]}}),
+                json!({"result":{"agent":agent_json()}}),
+                json!({"result":{"agent":second}}),
+            ],
+            1,
+        );
+        assert_eq!(found.unwrap().pane_id, "w1:p2");
     }
 
     #[test]

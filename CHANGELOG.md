@@ -7,6 +7,14 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Queue panes now reconnect by themselves when Herdr restores a workspace after a
+  restart or reboot. Herdr restores the pane without saying which agent it belongs
+  to, so it used to stop with "Missing destination" until it was closed and reopened.
+  It now binds to the agent in its own tab, waiting up to ten seconds for restored
+  agents to start. If the tab has more than one free agent, it shows the agent picker.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added
