@@ -65,6 +65,18 @@ impl Target {
         ]);
         format!("{:x}", Sha256::digest(identity.as_bytes()))
     }
+    /// Key of the queue shared by every agent started in the same project folder.
+    /// Unlike `key()`, it does not depend on the terminal or conversation, so the
+    /// queue survives Herdr restarts and reboots. `None` when the folder is unknown.
+    pub fn project_key(&self) -> Option<String> {
+        let trimmed = self.cwd.trim();
+        let folder = match trimmed.trim_end_matches('/') {
+            "" if trimmed.starts_with('/') => "/",
+            "" => return None,
+            folder => folder,
+        };
+        Some(format!("project:{:x}", Sha256::digest(folder.as_bytes())))
+    }
     pub fn lock_key(&self) -> String {
         let identity = python_string_array(&[Some(&self.socket_path), Some(&self.terminal_id)]);
         format!("{:x}", Sha256::digest(identity.as_bytes()))
@@ -174,6 +186,39 @@ mod tests {
         );
     }
 
+    #[test]
+    fn project_key_follows_the_folder_only() {
+        let base: Target = serde_json::from_str(
+            r#"{"socket_path":"/s","pane_id":"p","terminal_id":"t","workspace_id":"w","agent":"claude","cwd":"/work/penna","session":"a"}"#,
+        )
+        .unwrap();
+        let reopened = Target {
+            socket_path: "/other.sock".into(),
+            pane_id: "w9:p9".into(),
+            terminal_id: "t2".into(),
+            agent: "kiro".into(),
+            cwd: "/work/penna/".into(),
+            session: None,
+            ..base.clone()
+        };
+        assert_eq!(base.project_key(), reopened.project_key());
+        assert!(base.project_key().unwrap().starts_with("project:"));
+        let elsewhere = Target {
+            cwd: "/work/penna/terraform".into(),
+            ..base.clone()
+        };
+        assert_ne!(base.project_key(), elsewhere.project_key());
+        let unknown = Target {
+            cwd: " ".into(),
+            ..base.clone()
+        };
+        assert_eq!(unknown.project_key(), None);
+        let root = Target {
+            cwd: "/".into(),
+            ..base
+        };
+        assert!(root.project_key().is_some());
+    }
     #[test]
     fn existing_python_target_key_is_preserved() {
         let target = Target {

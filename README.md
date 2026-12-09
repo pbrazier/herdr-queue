@@ -78,7 +78,7 @@ available in [Releases](https://github.com/pbrazier/herdr-queue/releases).
 
 Search for an agent by project, name, or type, then select it with a click or **Enter**.
 Its queue opens in the terminal where you launched the app. Use **Agents** or **Cmd+O**
-to switch agents; each conversation keeps its own drafts and unfinished text.
+to switch agents; each project folder keeps its own drafts and unfinished text.
 The picker refreshes every five seconds.
 
 To select a particular local session or socket:
@@ -153,8 +153,21 @@ delivery”). Inspect the agent's terminal, then mark it **Déjà transmis** (�
 or **Remettre en brouillon** (“Return to drafts”). Returning it to drafts does not send it.
 There is no automatic retry or queue draining.
 
-Drafts stay tied to the selected agent and conversation. If the conversation is replaced,
-close Queue and reopen it for the new conversation. The old drafts remain stored separately.
+### One queue per project
+
+Drafts belong to the **project folder** the agent was started in, not to its terminal or
+conversation. Every agent started in the same folder shares one list, and the list is
+still there after you restart Herdr or reboot: open Queue beside any agent in that folder
+and your drafts, unfinished text and history come back. The folder is shown under the
+Queue title. A subfolder counts as a different project, so start your agents from the
+project's root folder.
+
+Each Queue window still sends only to the agent it was opened beside. If the agent's
+conversation is replaced, close Queue and reopen it beside the new conversation.
+
+Upgrading from 0.2.x merges the separate lists that earlier versions kept for each
+terminal in the same folder into one, oldest drafts first. If more than one of them had
+unfinished text, the newest stays in the editor and the others are added as drafts.
 
 ## Local storage
 

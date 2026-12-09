@@ -70,11 +70,11 @@ impl DraftService {
     }
     pub fn send(&mut self, id: &str) -> Result<Draft> {
         let draft = self.store.get(id)?;
-        if draft.target_key != self.target.key() {
-            return Err(Error::new("This message belongs to another agent."));
+        if draft.target_key != self.store.bucket(&self.target)? {
+            return Err(Error::new("This message belongs to another project."));
         }
         validate_prompt(&draft.body)?;
-        self.store.claim(id)?;
+        self.store.claim_for(id, Some(&self.target))?;
         let result = (|| -> Result<()> {
             let live = self.refresh()?;
             if !matches!(live.status.as_str(), "idle" | "done" | "working") {
@@ -237,6 +237,7 @@ mod tests {
         let mut service = DraftService::demo(database.open(), target()).unwrap();
         let mut other = target();
         other.terminal_id = "other".into();
+        other.cwd = "/another-project".into();
         service
             .store
             .save_composer(&other, "another agent", None)
@@ -303,14 +304,14 @@ mod tests {
         different.session = Some("other conversation".into());
         let reopened = DraftService::demo(database.open(), different.clone()).unwrap();
         assert_eq!(reopened.target, different);
-        assert!(reopened
-            .store
-            .list_drafts(&different, false)
-            .unwrap()
-            .is_empty());
+        // The conversation is not rebound, but the project's queue is shared.
+        assert_eq!(
+            reopened.store.list_drafts(&different, false).unwrap(),
+            [reopened.store.get(&draft.id).unwrap()]
+        );
         assert_eq!(
             reopened.store.get(&draft.id).unwrap().target_key,
-            live.key()
+            live.project_key().unwrap()
         );
     }
     #[test]

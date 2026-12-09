@@ -260,9 +260,9 @@ fn doctor(environment: &HashMap<String, String>) -> Result<()> {
     println!(
         "Herdr context: {}",
         if environment.get("HERDR_ENV").map(String::as_str) == Some("1") {
-            "oui"
+            "yes"
         } else {
-            "non"
+            "no"
         }
     );
     println!(
