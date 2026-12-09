@@ -46,6 +46,29 @@ The internal plugin ID is **`herdr-drafts`**; use that ID in Herdr commands and 
 Upgrading from the Python version keeps your existing drafts, unfinished text, and history.
 Close the old Queue window before opening the new version.
 
+### Upgrade
+
+```sh
+herdr plugin update herdr-drafts
+```
+
+Herdr installs each version in its own folder, and Queue panes that are already open keep
+running the old version. To finish an upgrade, **close every open Queue pane and reopen it**
+with your shortcut. Then check that nothing still runs from an old version:
+
+```sh
+pgrep -fl "herdr-queue tui" | while read -r pid _; do lsof -a -p "$pid" -d cwd -Fn | grep '^n'; done
+```
+
+Every path listed should be the folder `herdr plugin list` installed most recently.
+
+> **Keep old version folders until their panes are reopened.** Herdr restores a Queue
+> pane after a restart from the folder of the version it was opened with. If you delete
+> an old folder under `~/.config/herdr/plugins/github-installations/` while a pane, or
+> Herdr's saved session, still uses it, that pane cannot start after the next restart.
+> Close it and reopen it with your shortcut to recover. Delete old folders only after
+> every Queue pane has been reopened on the new version.
+
 ### Open it beside an agent
 
 Add a shortcut to `~/.config/herdr/config.toml`. This example uses **Cmd+I** on macOS;
@@ -178,6 +201,11 @@ project's root folder.
 
 Each Queue window still sends only to the agent it was opened beside. If the agent's
 conversation is replaced, close Queue and reopen it beside the new conversation.
+
+When Herdr restores a workspace after a restart or reboot, it restores Queue panes too.
+A restored pane reconnects to the agent in its own tab, waiting up to ten seconds for the
+agent to start; if the tab has more than one agent without a Queue, it shows the agent
+picker instead. See [Upgrade](#upgrade) before deleting old plugin folders.
 
 Upgrading from 0.2.x merges the separate lists that earlier versions kept for each
 terminal in the same folder into one, oldest drafts first. If more than one of them had

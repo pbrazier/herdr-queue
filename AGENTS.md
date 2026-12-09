@@ -66,6 +66,13 @@ migrations. Pushing the tag builds every platform and publishes the release; the
 install it with `herdr plugin update herdr-drafts`. Running Queue panes keep the old
 version until they are closed and reopened.
 
+After an upgrade, **never delete an old version's install folder** (under
+`~/.config/herdr/plugins/github-installations/herdr-drafts-*/`) while any Queue pane
+still runs from it: Herdr restores Queue panes after a restart from the folder they were
+opened with, so the pane would fail to start. First have every Queue pane closed and
+reopened, then confirm with `lsof` that no `herdr-queue tui` process has an old folder as
+its working directory. Say this in the upgrade instructions you give the maintainer.
+
 ## Contributing upstream
 
 Keep changes that would suit every user separable from fork-only ones (English text,

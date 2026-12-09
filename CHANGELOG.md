@@ -15,6 +15,15 @@ follow [Semantic Versioning](https://semver.org/).
   It now binds to the agent in its own tab, waiting up to ten seconds for restored
   agents to start. If the tab has more than one free agent, it shows the agent picker.
 
+### Upgrade notes
+
+- After `herdr plugin update herdr-drafts`, close and reopen every open Queue pane so
+  it runs this version; panes restored from an older version do not get the fix.
+- Do not delete an older version's folder under
+  `~/.config/herdr/plugins/github-installations/` until every Queue pane has been
+  reopened. Herdr restores panes from the folder they were opened with, so a pane whose
+  folder is gone cannot start after a restart. See "Upgrade" in the README.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added
