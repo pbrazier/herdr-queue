@@ -1,9 +1,23 @@
 # Herdr Queue
 
-> **About this fork:** this is an English-language fork of
-> [Wormav/herdr-queue](https://github.com/Wormav/herdr-queue). The terminal interface,
-> messages, CLI help and installer are in English, and releases are published from this
-> repository. The screenshot below still shows the original French interface.
+## About this fork
+
+This repository is a fork of [Wormav/herdr-queue](https://github.com/Wormav/herdr-queue),
+the original Herdr Queue by Wormav. Full credit for the design and most of the code goes
+to the upstream project.
+
+The fork exists for two reasons:
+
+1. **UK English.** Upstream's interface is in French. Here the terminal interface,
+   messages, CLI help and installer are in UK English.
+2. **Workflow features.** It adds features suited to the maintainer's way of working
+   that may be useful to others, such as [one queue per project](#one-queue-per-project)
+   that survives restarts and reboots.
+
+Releases, with notes for each version, are published from this repository; see
+[CHANGELOG.md](CHANGELOG.md) and [Releases](https://github.com/pbrazier/herdr-queue/releases).
+Changes that would suit everyone may be offered upstream. The screenshot below still
+shows the original French interface.
 
 For **Herdr Desktop**, see the [Desktop installation and controls](desktop/README.md).
 
@@ -13,7 +27,7 @@ Write your next prompts while your agent is working. Keep them in a list, edit o
 them, then send the one you want. Open Queue beside an agent in [Herdr](https://herdr.dev),
 or launch it in another terminal and choose an agent from a searchable list.
 
-![Herdr Queue beside Codex, showing queued prompts and the terminal's native colors](docs/images/herdr-queue.png)
+![Herdr Queue beside Codex, showing queued prompts and the terminal's native colours](docs/images/herdr-queue.png)
 
 ## Install in Herdr
 
@@ -114,7 +128,7 @@ large queues and longer sessions can use more. See the [benchmark method](docs/P
 3. Click **Send** on a particular prompt, or press **Cmd+Y** to send the first one.
 4. Open **History** to see transmitted messages and **Reuse** their text.
 
-The interface follows your terminal's background, text colors, and ANSI palette.
+The interface follows your terminal's background, text colours, and ANSI palette.
 
 ### Keyboard shortcuts
 
@@ -142,7 +156,7 @@ or an active transmission blocks this shortcut. It is inactive in history and co
 Sending is manual. Herdr Queue submits text through Herdr's `agent.prompt` API.
 **Transmis au terminal** means Herdr confirmed submission to the terminal; it does not
 mean the agent has processed the prompt. Your CLI decides whether a message received
-during a run is queued or used to steer the current task. Check that behavior with your
+during a run is queued or used to steer the current task. Check that behaviour with your
 versions of Codex, Claude Code, or Antigravity.
 
 If an agent needs an interactive response or its status is unknown, sending is refused
@@ -216,17 +230,21 @@ macOS arm64 runners are often too busy to start the job.
 
 ### Releasing
 
-From an up-to-date `main` with a clean working tree:
+Every release has notes. While you work, describe each user-visible change under
+`## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md). Then, from an up-to-date `main` with a
+clean working tree:
 
 ```sh
-scripts/release.sh 0.2.2 --dry-run   # bump, run fmt/clippy/tests, then restore the files
-scripts/release.sh 0.2.2             # same checks, then commit, tag v0.2.2 and push
+scripts/release.sh 0.3.1 --dry-run   # bump, run fmt/clippy/tests, then restore the files
+scripts/release.sh 0.3.1             # same checks, then commit, tag v0.3.1 and push
 ```
 
-The script updates the version in `Cargo.toml`, `Cargo.lock`, `herdr-plugin.toml`,
-`install.sh`, and the launcher tests. It pushes `main` and the tag together, and the tag
-starts the workflow that publishes the release. When the release is published, run
-`herdr plugin update herdr-drafts` to install it.
+The script refuses to run if `## [Unreleased]` is empty. It turns that section into
+`## [0.3.1] - <date>`, starts a new empty one, and updates the version in `Cargo.toml`,
+`Cargo.lock`, `herdr-plugin.toml`, `install.sh`, and the launcher tests. The release
+script then pushes `main` and the tag together. The tag starts the workflow, which
+publishes the release with that changelog section as its notes. When the release is
+published, run `herdr plugin update herdr-drafts` to install it.
 
 ## Uninstall
 

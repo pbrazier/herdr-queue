@@ -1,0 +1,63 @@
+# Changelog
+
+All notable changes to this fork of [Wormav/herdr-queue](https://github.com/Wormav/herdr-queue)
+are recorded here. Each section becomes the notes of its GitHub release.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
+follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.3.0] - 2026-12-09
+
+### Added
+
+- One queue per project folder. Drafts, unfinished text and history belong to the
+  folder the agent was started in, not to its terminal or conversation, so they survive
+  Herdr restarts and reboots. Every agent started in the same folder shares the list.
+
+### Changed
+
+- On first launch, the separate lists that earlier versions kept for each terminal in
+  the same folder are merged into one, oldest drafts first. If more than one had
+  unfinished text, the newest stays in the editor and the others become drafts.
+- Opening Queue beside one agent no longer flags another agent's in-progress send in
+  the same project as needing a delivery check.
+
+### Fixed
+
+- `doctor` printed "oui"/"non" instead of "yes"/"no".
+
+## [0.2.2] - 2026-11-25
+
+### Added
+
+- `scripts/release.sh` to bump the version, run the CI checks, then commit, tag and
+  push a release in one step.
+
+### Fixed
+
+- Translated twelve remaining French error messages.
+- A timing test that failed intermittently.
+
+## [0.2.1] - 2026-11-25
+
+First release of this fork.
+
+### Changed
+
+- The terminal interface, messages, CLI help and installer are in English instead of
+  French.
+- The plugin installs from and downloads its binaries from `pbrazier/herdr-queue`.
+- The Apple Silicon binary is cross-compiled on the Intel macOS runner, because GitHub's
+  macOS arm64 runners are often too busy to start the job.
+
+## [0.2.0]
+
+Upstream release by Wormav that this fork is based on. See
+[Wormav/herdr-queue](https://github.com/Wormav/herdr-queue) for its history.
+
+[Unreleased]: https://github.com/pbrazier/herdr-queue/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/pbrazier/herdr-queue/compare/v0.2.2...v0.3.0
+[0.2.2]: https://github.com/pbrazier/herdr-queue/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/pbrazier/herdr-queue/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/Wormav/herdr-queue/releases/tag/v0.2.0

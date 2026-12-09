@@ -1,6 +1,7 @@
 #!/bin/sh
-# Cut a Herdr Queue release: bump the version everywhere, run the same checks as CI,
-# commit, tag, and push. Pushing the tag makes the "Native builds" workflow build every
+# Cut a Herdr Queue release: turn the "Unreleased" section of CHANGELOG.md into the
+# release notes, bump the version everywhere, run the same checks as CI, commit, tag,
+# and push. Pushing the tag makes the "Native builds" workflow build every
 # platform and publish the GitHub release with SHA-256 checksums.
 #
 # Usage: scripts/release.sh <new-version> [--yes] [--dry-run]
@@ -18,7 +19,7 @@ for argument in "$@"; do
     case "$argument" in
         --dry-run) dry_run=1 ;;
         --yes) assume_yes=1 ;;
-        -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) die "unknown option: $argument" ;;
         *) [ -z "$new" ] || die "only one version may be given"; new=$argument ;;
     esac
@@ -47,7 +48,12 @@ git fetch --quiet origin main --tags
     || die "main is not in sync with origin/main; pull or push first"
 ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || die "tag $tag already exists"
 
-files="Cargo.toml Cargo.lock herdr-plugin.toml install.sh native/tests/launcher.rs"
+# Every release needs notes: the "## [Unreleased]" section must describe the changes.
+notes=$(awk '/^## \[Unreleased\]/{found=1; next} /^## \[/{if (found) exit} found && NF' CHANGELOG.md)
+[ -n "$notes" ] || die "add release notes under '## [Unreleased]' in CHANGELOG.md first"
+grep -q "^## \[$new\]" CHANGELOG.md && die "CHANGELOG.md already has a section for $new"
+
+files="CHANGELOG.md Cargo.toml Cargo.lock herdr-plugin.toml install.sh native/tests/launcher.rs"
 restore() { git checkout --quiet -- $files; }
 
 echo "Bumping $current -> $new"
@@ -57,6 +63,11 @@ perl -pi -e 's/^version = "\Q'"$current"'\E"$/version = "'"$new"'"/ if $. <= 5' 
 perl -pi -e 's/^VERSION=\Q'"$current"'\E$/VERSION='"$new"'/' install.sh
 perl -pi -e 's/\Q'"$current"'\E/'"$new"'/g' native/tests/launcher.rs
 cargo update --offline --quiet -p herdr-queue
+# Start a new empty "Unreleased" section above this version's notes, and update the links.
+today=$(date -u +%Y-%m-%d)
+perl -pi -e 's/^## \[Unreleased\]$/## [Unreleased]\n\n## ['"$new"'] - '"$today"'/' CHANGELOG.md
+perl -pi -e 's{^\[Unreleased\]: (.*)/compare/v\Q'"$current"'\E\.\.\.HEAD$}{[Unreleased]: $1/compare/v'"$new"'...HEAD\n['"$new"']: $1/compare/v'"$current"'...v'"$new"'}' CHANGELOG.md
+grep -q "^\[$new\]: " CHANGELOG.md || { restore; die "could not update the links at the end of CHANGELOG.md"; }
 
 for file in $files; do
     git diff --quiet -- "$file" && { restore; die "$file did not change; check the bump rules"; }
