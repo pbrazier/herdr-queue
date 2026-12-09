@@ -114,11 +114,19 @@ For **zsh** (the macOS default), append the hook to `~/.zshrc`:
 curl -fsSL https://raw.githubusercontent.com/pbrazier/herdr-queue/main/scripts/restore-hook.zsh >> ~/.zshrc
 ```
 
-or copy [`scripts/restore-hook.zsh`](scripts/restore-hook.zsh) in by hand. It only runs
-in an interactive shell that Herdr starts inside a Queue plugin folder, which happens only
-when Herdr restores a Queue pane. Remove the lines between the `herdr-queue restore`
-markers to undo it. For bash, put the same block in `~/.bashrc`, replacing
-`-o interactive` with `$- == *i*`.
+or copy [`scripts/restore-hook.zsh`](scripts/restore-hook.zsh) in by hand. It needs `jq`,
+which macOS includes. The hook only acts on an interactive Herdr shell that starts inside
+a Queue plugin folder:
+
+- If the pane is labelled **Drafts**, it is a restored Queue pane, and the hook starts
+  Queue in it.
+- Otherwise it is a new tab or pane opened while Queue had focus. Herdr's default
+  `new_cwd = "follow"` opens it in the focused pane's folder, which is the plugin folder.
+  The hook moves it to the project folder of an agent in the same tab, or else in the
+  same workspace, falling back to your home folder.
+
+Remove the lines between the `herdr-queue restore` markers to undo it. For bash, put the
+same block in `~/.bashrc`, replacing `-o interactive` with `$- == *i*`.
 
 When Queue starts this way it reconnects to the agent in its own tab, waiting up to ten
 seconds for restored agents to start. If the tab has more than one agent without a Queue,

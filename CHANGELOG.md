@@ -12,7 +12,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `scripts/restore-hook.zsh`, a shell hook that starts Queue again in panes Herdr
   restores after a restart. Herdr restores them as a plain shell and does not re-run
   Queue, so the reconnect added in 0.3.1 only works with this hook. See "Restore after
-  a restart" in the README.
+  a restart" in the README. It starts Queue only in panes labelled "Drafts"; a new tab
+  or pane opened while Queue had focus moves to the agent's project folder instead.
 
 ### Fixed
 

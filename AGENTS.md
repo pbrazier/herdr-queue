@@ -78,7 +78,9 @@ its working directory. Say this in the upgrade instructions you give the maintai
 Herdr re-runs only agents when it restores a session. Other panes, Queue included, come
 back as a plain shell in their saved folder. Queue relies on `scripts/restore-hook.zsh`
 in the user's shell config to start again, then rebinds itself to the agent in its tab
-(`restored_target` in `native/src/entry.rs`). Test restore behaviour in a real Herdr
+(`restored_target` in `native/src/entry.rs`). The hook identifies a restored Queue pane
+by its "Drafts" label, not its folder: Herdr opens new tabs and panes in the focused
+pane's folder, so a new shell can also start in the plugin folder. Test restore behaviour in a real Herdr
 restart before describing it in docs or release notes. Tracked in
 [#1](https://github.com/pbrazier/herdr-queue/issues/1); see "Waiting on upstream" below.
 
