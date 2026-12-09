@@ -7,6 +7,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-09
+
 ### Fixed
 
 - Queue panes now reconnect by themselves when Herdr restores a workspace after a
@@ -73,7 +75,8 @@ First release of this fork.
 Upstream release by Wormav that this fork is based on. See
 [Wormav/herdr-queue](https://github.com/Wormav/herdr-queue) for its history.
 
-[Unreleased]: https://github.com/pbrazier/herdr-queue/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/pbrazier/herdr-queue/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/pbrazier/herdr-queue/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/pbrazier/herdr-queue/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/pbrazier/herdr-queue/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/pbrazier/herdr-queue/compare/v0.2.0...v0.2.1
