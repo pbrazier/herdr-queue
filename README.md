@@ -66,7 +66,8 @@ Every path listed should be the folder `herdr plugin list` installed most recent
 > pane after a restart from the folder of the version it was opened with. If you delete
 > an old folder under `~/.config/herdr/plugins/github-installations/` while a pane, or
 > Herdr's saved session, still uses it, that pane cannot start after the next restart.
-> Close it and reopen it with your shortcut to recover. Delete old folders only after
+> The restore hook cannot start it either. Close it and reopen it with your shortcut to
+recover. Delete old folders only after
 > every Queue pane has been reopened on the new version.
 
 ### Open it beside an agent
@@ -100,6 +101,31 @@ Installing the plugin does not add this shortcut automatically.
 
 If you already linked a local checkout, keep using it or run `herdr plugin unlink herdr-drafts`
 before switching to the GitHub installation. Herdr will not install over a local link.
+
+### Restore after a restart
+
+Herdr brings back your agents when it restarts or the Mac reboots, but it does **not**
+re-run Queue: a Queue pane comes back as a plain shell prompt in the plugin folder, such
+as `you@mac checkout %`. Add a small hook to your shell so such a pane starts Queue again.
+
+For **zsh** (the macOS default), append the hook to `~/.zshrc`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/pbrazier/herdr-queue/main/scripts/restore-hook.zsh >> ~/.zshrc
+```
+
+or copy [`scripts/restore-hook.zsh`](scripts/restore-hook.zsh) in by hand. It only runs
+in an interactive shell that Herdr starts inside a Queue plugin folder, which happens only
+when Herdr restores a Queue pane. Remove the lines between the `herdr-queue restore`
+markers to undo it. For bash, put the same block in `~/.bashrc`, replacing
+`-o interactive` with `$- == *i*`.
+
+When Queue starts this way it reconnects to the agent in its own tab, waiting up to ten
+seconds for restored agents to start. If the tab has more than one agent without a Queue,
+it shows the agent picker instead. To check the hook without restarting, run `exec zsh -i`
+at the prompt of a restored Queue pane.
+
+Without the hook, close the restored pane and reopen Queue with your shortcut.
 
 ## Use it from another terminal
 
@@ -202,10 +228,9 @@ project's root folder.
 Each Queue window still sends only to the agent it was opened beside. If the agent's
 conversation is replaced, close Queue and reopen it beside the new conversation.
 
-When Herdr restores a workspace after a restart or reboot, it restores Queue panes too.
-A restored pane reconnects to the agent in its own tab, waiting up to ten seconds for the
-agent to start; if the tab has more than one agent without a Queue, it shows the agent
-picker instead. See [Upgrade](#upgrade) before deleting old plugin folders.
+After a restart or reboot, Queue panes come back connected to their agents if you have
+set up [Restore after a restart](#restore-after-a-restart). See [Upgrade](#upgrade)
+before deleting old plugin folders.
 
 Upgrading from 0.2.x merges the separate lists that earlier versions kept for each
 terminal in the same folder into one, oldest drafts first. If more than one of them had

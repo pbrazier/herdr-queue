@@ -7,6 +7,18 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/restore-hook.zsh`, a shell hook that starts Queue again in panes Herdr
+  restores after a restart. Herdr restores them as a plain shell and does not re-run
+  Queue, so the reconnect added in 0.3.1 only works with this hook. See "Restore after
+  a restart" in the README.
+
+### Fixed
+
+- The 0.3.1 notes said restored Queue panes reconnect by themselves. They need the
+  restore hook above.
+
 ## [0.3.1] - 2026-12-09
 
 ### Fixed
@@ -16,6 +28,9 @@ follow [Semantic Versioning](https://semver.org/).
   to, so it used to stop with "Missing destination" until it was closed and reopened.
   It now binds to the agent in its own tab, waiting up to ten seconds for restored
   agents to start. If the tab has more than one free agent, it shows the agent picker.
+  **Correction:** Herdr restores Queue panes as a plain shell and does not start Queue in
+  them, so this needs the restore hook added in the next release; see "Restore after a
+  restart" in the README.
 
 ### Upgrade notes
 

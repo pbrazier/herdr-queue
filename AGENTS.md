@@ -73,6 +73,14 @@ opened with, so the pane would fail to start. First have every Queue pane closed
 reopened, then confirm with `lsof` that no `herdr-queue tui` process has an old folder as
 its working directory. Say this in the upgrade instructions you give the maintainer.
 
+## Restored panes
+
+Herdr re-runs only agents when it restores a session. Other panes, Queue included, come
+back as a plain shell in their saved folder. Queue relies on `scripts/restore-hook.zsh`
+in the user's shell config to start again, then rebinds itself to the agent in its tab
+(`restored_target` in `native/src/entry.rs`). Test restore behaviour in a real Herdr
+restart before describing it in docs or release notes.
+
 ## Contributing upstream
 
 Keep changes that would suit every user separable from fork-only ones (English text,
