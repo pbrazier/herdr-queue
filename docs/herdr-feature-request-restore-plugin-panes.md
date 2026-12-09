@@ -1,6 +1,6 @@
 # Feature request for Herdr: re-run plugin panes on session restore
 
-**Not filed separately.** Herdr takes feature requests in Discussions, and this is
+**Tracked in [pbrazier/herdr-queue#1](https://github.com/pbrazier/herdr-queue/issues/1).** Not filed separately. Herdr takes feature requests in Discussions, and this is
 already requested in [herdrdev/herdr#1367](https://github.com/herdrdev/herdr/discussions/1367)
 ("Plugin panes: identity, documented HERDR_PLUGIN_STATE_DIR, restore across restarts").
 Add our use case there instead of opening a new discussion. The notes below are background.

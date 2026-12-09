@@ -79,7 +79,23 @@ Herdr re-runs only agents when it restores a session. Other panes, Queue include
 back as a plain shell in their saved folder. Queue relies on `scripts/restore-hook.zsh`
 in the user's shell config to start again, then rebinds itself to the agent in its tab
 (`restored_target` in `native/src/entry.rs`). Test restore behaviour in a real Herdr
-restart before describing it in docs or release notes.
+restart before describing it in docs or release notes. Tracked in
+[#1](https://github.com/pbrazier/herdr-queue/issues/1); see "Waiting on upstream" below.
+
+## Waiting on upstream
+
+Open items that depend on Herdr or on Wormav/herdr-queue. Each has an issue in this
+repository labelled `upstream`
+(`gh issue list --repo pbrazier/herdr-queue --label upstream`). When you work on Herdr
+integration, or the maintainer updates Herdr, check the linked upstream thread and
+update the issue and this table.
+
+| Item | Our issue | Upstream | Status |
+| --- | --- | --- | --- |
+| Restoring plugin panes after a Herdr restart, so the restore hook can be removed | [#1](https://github.com/pbrazier/herdr-queue/issues/1) | [herdrdev/herdr#1367](https://github.com/herdrdev/herdr/discussions/1367) (we commented 2026-12-09) | Waiting; workaround is `scripts/restore-hook.zsh` |
+
+When an item is resolved, do the follow-up steps in its issue, close it, and remove its
+row.
 
 ## Contributing upstream
 
