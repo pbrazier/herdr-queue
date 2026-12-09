@@ -134,7 +134,35 @@ pub fn state_directory(environment: &HashMap<String, String>) -> PathBuf {
     base.join("herdr/plugins/herdr-drafts")
 }
 
+/// The plugin checkout that holds `run.sh`, found from this executable's location
+/// (`<checkout>/bin/herdr-queue`, or `<checkout>/target/<profile>/herdr-queue`).
+pub fn plugin_directory() -> Option<PathBuf> {
+    let executable = std::env::current_exe().ok()?;
+    executable
+        .ancestors()
+        .skip(1)
+        .take(3)
+        .find(|directory| directory.join("run.sh").is_file())
+        .map(Path::to_path_buf)
+}
+
+fn shell_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
+
 pub fn open_panel(client: &HerdrClient, source: &str) -> Result<String> {
+    open_panel_from(client, source, plugin_directory().as_deref())
+}
+
+/// Opens Queue beside the agent in `source`, or focuses the Queue already bound to it.
+/// After a Herdr restart a Queue pane comes back as a plain shell labelled "Drafts";
+/// when the agent's tab has one, Queue starts inside it instead of opening another pane,
+/// so it keeps its place and size and runs this version from `plugin_dir`.
+pub fn open_panel_from(
+    client: &HerdrClient,
+    source: &str,
+    plugin_dir: Option<&Path>,
+) -> Result<String> {
     let info = client.request("pane.get", json!({"pane_id": source}))?;
     let pane = info
         .get("pane")
@@ -166,6 +194,36 @@ pub fn open_panel(client: &HerdrClient, source: &str) -> Result<String> {
                 .filter(|id| !id.is_empty())
                 .ok_or_else(|| Error::new("Missing pane ID."))?;
             client.request("plugin.pane.focus", json!({"pane_id": id}))?;
+            return Ok(id.to_owned());
+        }
+    }
+    let tab = panes
+        .iter()
+        .find(|pane| pane["pane_id"].as_str() == Some(target.pane_id.as_str()))
+        .and_then(|pane| pane["tab_id"].as_str());
+    let restored = panes.iter().find(|pane| {
+        tab.is_some()
+            && pane["tab_id"].as_str() == tab
+            && pane["label"].as_str() == Some("Drafts")
+            && pane["agent"].as_str().is_none_or(str::is_empty)
+            && pane["tokens"]["drafts_owner"]
+                .as_str()
+                .is_none_or(str::is_empty)
+    });
+    if let (Some(pane), Some(directory)) = (restored, plugin_dir) {
+        if let Some(id) = pane["pane_id"].as_str().filter(|id| !id.is_empty()) {
+            let command = format!(
+                " HERDR_DRAFTS_TARGET={} exec sh {} tui",
+                shell_quote(&target.to_json()?),
+                shell_quote(&directory.join("run.sh").to_string_lossy())
+            );
+            // Clear anything typed at the prompt, then start Queue in this pane.
+            client.request("pane.send_keys", json!({"pane_id": id, "keys": ["ctrl+u"]}))?;
+            client.request(
+                "pane.send_input",
+                json!({"pane_id": id, "text": command, "keys": ["enter"]}),
+            )?;
+            let _ = client.request("plugin.pane.focus", json!({"pane_id": id}));
             return Ok(id.to_owned());
         }
     }
@@ -530,7 +588,10 @@ mod tests {
             ],
             false,
         );
-        assert_eq!(open_panel(&client, "w1:p1").unwrap(), "queue-pane");
+        assert_eq!(
+            open_panel_from(&client, "w1:p1", None).unwrap(),
+            "queue-pane"
+        );
         let requests: Vec<_> = workers
             .into_iter()
             .map(|worker| worker.join().unwrap())
@@ -630,6 +691,81 @@ mod tests {
             1,
         );
         assert_eq!(found.unwrap().pane_id, "w1:p2");
+    }
+
+    #[test]
+    fn open_action_starts_queue_in_a_restored_drafts_shell() {
+        let (client, workers) = scripted_client(
+            vec![
+                Some(json!({"result":{"pane":{"tokens":{}}}})),
+                Some(json!({"result":{"agent":agent_json()}})),
+                Some(json!({"result":{"panes":[
+                    {"pane_id":"w1:p1","tab_id":"tab-1","agent":"claude"},
+                    {"pane_id":"other-tab","tab_id":"tab-2","label":"Drafts"},
+                    {"pane_id":"live-queue","tab_id":"tab-1","label":"Drafts","tokens":{"drafts_owner":"someone-else"}},
+                    {"pane_id":"restored","tab_id":"tab-1","label":"Drafts"}
+                ]}})),
+                Some(json!({"result":{}})),
+                Some(json!({"result":{}})),
+                Some(json!({"result":{}})),
+            ],
+            false,
+        );
+        let directory = Path::new("/plugins/it's here/checkout");
+        assert_eq!(
+            open_panel_from(&client, "w1:p1", Some(directory)).unwrap(),
+            "restored"
+        );
+        let requests: Vec<_> = workers
+            .into_iter()
+            .map(|worker| worker.join().unwrap())
+            .collect();
+        assert_eq!(requests[3]["method"], "pane.send_keys");
+        assert_eq!(requests[3]["params"]["pane_id"], "restored");
+        assert_eq!(requests[4]["method"], "pane.send_input");
+        assert_eq!(requests[4]["params"]["keys"], json!(["enter"]));
+        let command = requests[4]["params"]["text"].as_str().unwrap();
+        assert!(command.ends_with(" exec sh '/plugins/it'\\''s here/checkout/run.sh' tui"));
+        // The target survives shell quoting: run the assignment and read it back.
+        let assignment = command
+            .trim_start()
+            .split(" exec ")
+            .next()
+            .unwrap()
+            .to_owned();
+        let output = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(format!("{assignment}; printf %s \"$HERDR_DRAFTS_TARGET\""))
+            .output()
+            .unwrap();
+        let bound = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(crate::models::Target::from_json(&bound).unwrap(), target());
+        assert_eq!(requests[5]["method"], "plugin.pane.focus");
+    }
+
+    #[test]
+    fn open_action_opens_a_new_pane_without_a_plugin_directory() {
+        let (client, workers) = scripted_client(
+            vec![
+                Some(json!({"result":{"pane":{"tokens":{}}}})),
+                Some(json!({"result":{"agent":agent_json()}})),
+                Some(json!({"result":{"panes":[
+                    {"pane_id":"w1:p1","tab_id":"tab-1","agent":"claude"},
+                    {"pane_id":"restored","tab_id":"tab-1","label":"Drafts"}
+                ]}})),
+                Some(json!({"result":{"plugin_pane":{"pane":{"pane_id":"queue-pane"}}}})),
+            ],
+            false,
+        );
+        assert_eq!(
+            open_panel_from(&client, "w1:p1", None).unwrap(),
+            "queue-pane"
+        );
+        let requests: Vec<_> = workers
+            .into_iter()
+            .map(|worker| worker.join().unwrap())
+            .collect();
+        assert_eq!(requests[3]["method"], "plugin.pane.open");
     }
 
     #[test]

@@ -37,8 +37,9 @@ Any of these would solve it:
 
 Herdr Queue (https://github.com/pbrazier/herdr-queue, a fork of Wormav/herdr-queue) opens
 a pane beside an agent for drafting prompts. Today, after every restart, each Queue pane
-is left at a shell prompt. The current workaround is a shell start-up hook that detects a
-shell started in the plugin folder and runs the plugin.
+is left at a shell prompt. The current workaround is pressing the Queue shortcut in each
+tab, which starts Queue inside the restored pane. A shell start-up hook was tried first
+and dropped, because new tabs and panes also start in the plugin folder.
 
 ## Environment
 

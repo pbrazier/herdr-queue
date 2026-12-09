@@ -76,12 +76,15 @@ its working directory. Say this in the upgrade instructions you give the maintai
 ## Restored panes
 
 Herdr re-runs only agents when it restores a session. Other panes, Queue included, come
-back as a plain shell in their saved folder. Queue relies on `scripts/restore-hook.zsh`
-in the user's shell config to start again, then rebinds itself to the agent in its tab
-(`restored_target` in `native/src/entry.rs`). The hook identifies a restored Queue pane
-by its "Drafts" label, not its folder: Herdr opens new tabs and panes in the focused
-pane's folder, so a new shell can also start in the plugin folder. Test restore behaviour in a real Herdr
-restart before describing it in docs or release notes. Tracked in
+back as a plain shell in their saved folder, keeping their label ("Drafts") and size.
+The open action (`open_panel_from` in `native/src/entry.rs`) looks for such a pane in
+the agent's tab and types the Queue command into it, using this version's `run.sh`,
+instead of opening a new pane. If Herdr ever runs `run.sh tui` again without
+`HERDR_DRAFTS_TARGET`, Queue binds to the agent in its tab (`restored_target`).
+
+Do not add shell start-up hooks to the user's dotfiles for this; that was tried and
+removed because it fired in new tabs and panes too. Test restore behaviour with a real
+Herdr restart before describing it in docs or release notes. Tracked in
 [#1](https://github.com/pbrazier/herdr-queue/issues/1); see "Waiting on upstream" below.
 
 ## Waiting on upstream
@@ -94,7 +97,7 @@ update the issue and this table.
 
 | Item | Our issue | Upstream | Status |
 | --- | --- | --- | --- |
-| Restoring plugin panes after a Herdr restart, so the restore hook can be removed | [#1](https://github.com/pbrazier/herdr-queue/issues/1) | [herdrdev/herdr#1367](https://github.com/herdrdev/herdr/discussions/1367) (we commented 2026-12-09) | Waiting; workaround is `scripts/restore-hook.zsh` |
+| Restoring plugin panes after a Herdr restart, so Queue comes back without pressing the shortcut | [#1](https://github.com/pbrazier/herdr-queue/issues/1) | [herdrdev/herdr#1367](https://github.com/herdrdev/herdr/discussions/1367) (we commented 2026-12-09) | Waiting; workaround is pressing the shortcut in each tab |
 
 When an item is resolved, do the follow-up steps in its issue, close it, and remove its
 row.

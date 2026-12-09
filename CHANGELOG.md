@@ -7,18 +7,24 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- `scripts/restore-hook.zsh`, a shell hook that starts Queue again in panes Herdr
-  restores after a restart. Herdr restores them as a plain shell and does not re-run
-  Queue, so the reconnect added in 0.3.1 only works with this hook. See "Restore after
-  a restart" in the README. It starts Queue only in panes labelled "Drafts"; a new tab
-  or pane opened while Queue had focus moves to the agent's project folder instead.
+- After a Herdr restart, your shortcut brings Queue back in the restored pane. Herdr
+  restores each Queue pane as a plain shell labelled "Drafts" and does not re-run it.
+  Pressing the shortcut beside the agent now starts Queue inside that pane instead of
+  opening a second one, so it keeps its place and width and runs the newest installed
+  version. See "After a restart or reboot" in the README.
 
 ### Fixed
 
-- The 0.3.1 notes said restored Queue panes reconnect by themselves. They need the
-  restore hook above.
+- The 0.3.1 notes said restored Queue panes reconnect by themselves. Herdr does not
+  restart them; use the shortcut as above.
+
+### Upgrade notes
+
+- If you added the shell hook (`scripts/restore-hook.zsh`) that was briefly documented
+  in the README, remove the lines between its `herdr-queue restore` markers from
+  `~/.zshrc`. It was never in a release and is no longer needed.
 
 ## [0.3.1] - 2026-12-09
 
@@ -30,8 +36,8 @@ follow [Semantic Versioning](https://semver.org/).
   It now binds to the agent in its own tab, waiting up to ten seconds for restored
   agents to start. If the tab has more than one free agent, it shows the agent picker.
   **Correction:** Herdr restores Queue panes as a plain shell and does not start Queue in
-  them, so this needs the restore hook added in the next release; see "Restore after a
-  restart" in the README.
+  them. From 0.3.2, press your shortcut beside the agent to start Queue in the restored
+  pane; see "After a restart or reboot" in the README.
 
 ### Upgrade notes
 
