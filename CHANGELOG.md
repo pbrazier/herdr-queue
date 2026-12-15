@@ -7,6 +7,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- README: the Herdr Desktop port is marked as not supported in this fork; it is
+  upstream's, in French and untested here. The sending section now uses the English
+  labels the app shows, and the shortcut example uses Ctrl+B, then D.
+
 ## [0.3.2] - 2026-12-09
 
 ### Changed

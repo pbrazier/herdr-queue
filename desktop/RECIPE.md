@@ -1,5 +1,10 @@
 # Herdr Queue
 
+> **Not supported in this fork.** This Herdr Desktop recipe is upstream's and is not
+> maintained or tested in [pbrazier/herdr-queue](../README.md), which targets the Herdr
+> terminal app only. Use upstream [Wormav/herdr-queue](https://github.com/Wormav/herdr-queue)
+> for Herdr Desktop.
+
 Prepare messages while an agent works. The usual Herdr window gains a **Queue** button after **Files** and **Changes**; it opens a draft list beside the agent in the active tab. Add, edit, reorder and send individual messages manually, with a separate queue and history for each terminal.
 
 ![Herdr Queue in the Desktop window](preview.png)

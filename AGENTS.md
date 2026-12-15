@@ -13,7 +13,9 @@ points at Wormav; `origin` is `pbrazier/herdr-queue`. The fork exists to:
    queue per project folder.
 
 The plugin ID is `herdr-drafts`. The native app is Rust (ratatui + rusqlite) under
-`native/`; Herdr Desktop files are under `desktop/`.
+`native/`. The Herdr Desktop port under `desktop/` is upstream's: it is not supported in
+this fork, so do not change, translate or document it beyond the existing "not
+supported" notes.
 
 ## Language
 

@@ -19,7 +19,11 @@ Releases, with notes for each version, are published from this repository; see
 Changes that would suit everyone may be offered upstream. The screenshot below still
 shows the original French interface.
 
-For **Herdr Desktop**, see the [Desktop installation and controls](desktop/README.md).
+> **Herdr Desktop is not supported in this fork.** This fork targets the Herdr terminal
+> app only. The Desktop port in [`desktop/`](desktop/README.md) comes from upstream, is in
+> French, and is not maintained or tested here.
+>
+> ~~For **Herdr Desktop**, see the [Desktop installation and controls](desktop/README.md).~~
 
 Draft, queue, and send prompts to your AI coding agents from a dedicated terminal panel.
 
@@ -43,8 +47,8 @@ and verifies its SHA-256 checksum. The installer uses `curl`, `tar`, and `shasum
 `sha256sum`. Linux binaries require glibc 2.35 or newer (Ubuntu 22.04 or equivalent).
 
 The internal plugin ID is **`herdr-drafts`**; use that ID in Herdr commands and keybindings.
-Upgrading from the Python version keeps your existing drafts, unfinished text, and history.
-Close the old Queue window before opening the new version.
+Upgrading from upstream's earlier Python version keeps your existing drafts, unfinished
+text, and history. Close the old Queue window before opening the new version.
 
 ### Upgrade
 
@@ -71,21 +75,20 @@ Every path listed should be the folder `herdr plugin list` installed most recent
 
 ### Open it beside an agent
 
-Add a shortcut to `~/.config/herdr/config.toml`. This example uses **Cmd+I** on macOS;
-choose a key your terminal and Herdr do not already use.
+Add a shortcut to `~/.config/herdr/config.toml`. This example uses Herdr's prefix, so you
+press **Ctrl+B**, then **D**; choose a key your terminal and Herdr do not already use.
 
 ```toml
 [[keys.command]]
-key = "cmd+i"
+key = "prefix+d"
 type = "plugin_action"
 command = "herdr-drafts.open"
 description = "Open Herdr Queue"
 ```
 
-For a prefix shortcut instead, set `key = "prefix+d"`. With Herdr's default prefix,
-press **Ctrl+B**, then **D**. Use a prefix shortcut in macOS Terminal.app, which keeps Cmd
-shortcuts for itself. Plain `prefix+d` is free in Herdr's default keymap; note that
-`prefix+shift+d` closes the current workspace.
+Plain `prefix+d` is free in Herdr's default keymap; note that `prefix+shift+d` closes the
+current workspace. A Cmd shortcut such as `key = "cmd+i"` works only in terminals that
+pass Cmd keys through, such as Ghostty; macOS Terminal.app keeps them for itself.
 
 Validate and reload the configuration:
 
@@ -161,6 +164,8 @@ The demo uses temporary drafts and simulates every send.
 
 ## Resource use
 
+These figures are upstream's and have not been re-measured in this fork.
+
 On macOS Apple Silicon, the native release used **4.64 MiB peak resident memory** in the
 two-message demo, compared with **49.69 MiB** for the previous Python version in the same
 scenario. The executable is **1.82 MiB**. These are local measurements, not a memory limit;
@@ -189,8 +194,8 @@ The interface follows your terminal's background, text colours, and ANSI palette
 | Close and keep drafts | Cmd+L | Ctrl+Q or F10 |
 
 Cmd shortcuts require a terminal that forwards them through the Kitty keyboard protocol.
-Terminal and Herdr shortcuts take precedence; the letters above avoid the bindings in
-our Ghostty/Herdr development setup. On Mac keyboards, function keys may require **fn**.
+Terminal and Herdr shortcuts take precedence; the letters above were chosen by upstream to
+avoid the bindings in its Ghostty/Herdr setup. On Mac keyboards, function keys may require **fn**.
 Buttons are also accessible with **Tab** and **Shift+Tab**.
 
 Sending the first prompt follows the queue's current order and keeps unfinished text in
@@ -200,7 +205,7 @@ or an active transmission blocks this shortcut. It is inactive in history and co
 ## Sending and recovery
 
 Sending is manual. Herdr Queue submits text through Herdr's `agent.prompt` API.
-**Transmis au terminal** means Herdr confirmed submission to the terminal; it does not
+**Sent to terminal** means Herdr confirmed submission to the terminal; it does not
 mean the agent has processed the prompt. Your CLI decides whether a message received
 during a run is queued or used to steer the current task. Check that behaviour with your
 versions of Codex, Claude Code, or Antigravity.
@@ -208,9 +213,9 @@ versions of Codex, Claude Code, or Antigravity.
 If an agent needs an interactive response or its status is unknown, sending is refused
 and the draft is kept. Answer the agent in its terminal, then retry.
 
-If a connection drops during submission, the draft becomes **Envoi à vérifier** (“Check
-delivery”). Inspect the agent's terminal, then mark it **Déjà transmis** (“Already sent”)
-or **Remettre en brouillon** (“Return to drafts”). Returning it to drafts does not send it.
+If a connection drops during submission, the draft becomes **Check delivery**. Inspect
+the agent's terminal, then choose **Already sent** or **Back to draft**. Going back to
+draft does not send it.
 There is no automatic retry or queue draining.
 
 ### One queue per project
